@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Lanzador Web</title>
+  <meta name="description" content="Miniapp web instalable con barra inteligente, buscadores personalizados, accesos rápidos y gestor de userscripts." />
+  <meta name="theme-color" content="#7c3aed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lanzador Web" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <!-- Tipografía Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS por CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100%;
+      background: #0d0622;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Fondo vibrante animado fucsia, violeta, cian y ámbar */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background:
+        radial-gradient(60% 55% at 12% 10%, rgba(236, 72, 153, 0.50) 0%, rgba(236, 72, 153, 0) 70%),
+        radial-gradient(58% 58% at 88% 12%, rgba(6, 182, 212, 0.45) 0%, rgba(6, 182, 212, 0) 72%),
+        radial-gradient(65% 60% at 50% 45%, rgba(124, 58, 237, 0.52) 0%, rgba(124, 58, 237, 0) 72%),
+        radial-gradient(55% 55% at 15% 92%, rgba(245, 158, 11, 0.46) 0%, rgba(245, 158, 11, 0) 68%),
+        radial-gradient(55% 50% at 86% 88%, rgba(217, 70, 239, 0.40) 0%, rgba(217, 70, 239, 0) 70%),
+        linear-gradient(145deg, #160936 0%, #0f0728 52%, #081a2c 100%);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(70px);
+      opacity: 0.45;
+      pointer-events: none;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 320px;
+      height: 320px;
+      top: -80px;
+      left: -60px;
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    }
+
+    .orb-2 {
+      width: 280px;
+      height: 280px;
+      top: 18%;
+      right: -70px;
+      background: linear-gradient(135deg, #06b6d4, #6366f1);
+      animation-delay: -6s;
+    }
+
+    .orb-3 {
+      width: 300px;
+      height: 300px;
+      bottom: -90px;
+      left: 20%;
+      background: linear-gradient(135deg, #f59e0b, #ec4899);
+      animation-delay: -11s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -22px) scale(1.08); }
+    }
+
+    /* Tarjetas tipo cristal / glassmorphism */
+    .glass {
+      background: rgba(255, 255, 255, 0.085);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 32px rgba(9, 4, 28, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .glass-strong {
+      background: rgba(22, 12, 50, 0.72);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 20px 44px rgba(5, 2, 20, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .glass-chip {
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .glass-chip-active {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.32), rgba(124, 58, 237, 0.36), rgba(6, 182, 212, 0.28));
+      border: 1px solid rgba(244, 114, 182, 0.72);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.25), 0 8px 24px rgba(124, 58, 237, 0.34);
+    }
+
+    .btn-gradient {
+      background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 52%, #06b6d4 100%);
+      box-shadow: 0 8px 22px rgba(139, 92, 246, 0.40);
+    }
+
+    .btn-gradient:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b 0%, #ec4899 100%);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.36);
+    }
+
+    .pulse-install {
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55), 0 8px 20px rgba(236, 72, 153, 0.38); }
+      50% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0), 0 8px 24px rgba(236, 72, 153, 0.55); }
+    }
+
+    .fade-panel {
+      animation: fadeSlideIn 0.22s ease-out;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .shake-card {
+      border-color: rgba(244, 63, 94, 0.65) !important;
+      background: rgba(244, 63, 94, 0.12) !important;
+    }
+
+    .edit-card {
+      border-color: rgba(251, 191, 36, 0.65) !important;
+      background: rgba(245, 158, 11, 0.12) !important;
+    }
+
+    /* Switch estilo Violentmonkey */
+    .toggle-track {
+      width: 46px;
+      height: 26px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      position: relative;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .toggle-track[data-on="true"] {
+      background: linear-gradient(135deg, #06b6d4, #10b981);
+      border-color: rgba(167, 243, 208, 0.6);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.45);
+    }
+
+    .toggle-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #ffffff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .toggle-track[data-on="true"] .toggle-thumb {
+      transform: translateX(20px);
+    }
+
+    /* Safe area */
+    .app-shell {
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 999px; }
+
+    /* Toast */
+    .toast-item {
+      animation: toastIn 0.24s ease-out;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="selection:bg-fuchsia-500/40 selection:text-white">
+  <div class="bg-mesh" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Contenedor principal -->
+  <div class="app-shell mx-auto w-full max-w-2xl px-3.5 sm:px-5 space-y-4">
+
+    <!-- 1. ENCABEZADO Y NAVEGACIÓN SUPERIOR -->
+    <header class="glass rounded-3xl p-3.5 sm:p-4 space-y-3.5">
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Logo SVG colorido -->
+          <div class="shrink-0 w-12 h-12 rounded-2xl p-0.5 bg-gradient-to-br from-fuchsia-500 via-violet-500 to-cyan-400 shadow-lg shadow-violet-900/40">
+            <div class="w-full h-full rounded-[14px] bg-slate-950/25 backdrop-blur flex items-center justify-center">
+              <svg viewBox="0 0 64 64" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Lanzador Web">
+                <defs>
+                  <linearGradient id="rocketGrad" x1="12" y1="52" x2="52" y2="12" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#fde047"/>
+                    <stop offset="45%" stop-color="#f472b6"/>
+                    <stop offset="100%" stop-color="#67e8f9"/>
+                  </linearGradient>
+                </defs>
+                <!-- Llama -->
+                <path d="M22 36L11 53L28 42L22 36Z" fill="#fb923c"/>
+                <path d="M23 37L16 48L27 41L23 37Z" fill="#fef08a"/>
+                <!-- Aletas -->
+                <path d="M24 27L13 30L19 36L24 27Z" fill="#e0f2fe"/>
+                <path d="M37 40L34 51L28 45L37 40Z" fill="#e0f2fe"/>
+                <!-- Cuerpo -->
+                <path d="M49 15C41 15 32 19 25 26L20 31L33 44L38 39C45 32 49 23 49 15Z" fill="#ffffff"/>
+                <!-- Ventana -->
+                <circle cx="36" cy="28" r="5" fill="#7c3aed"/>
+                <circle cx="36" cy="28" r="3" fill="url(#rocketGrad)"/>
+                <!-- Destellos -->
+                <path d="M16 14L17.6 18.4L22 20L17.6 21.6L16 26L14.4 21.6L10 20L14.4 18.4L16 14Z" fill="#fef08a"/>
+                <path d="M51 40L52 43L55 44L52 45L51 48L50 45L47 44L50 43L51 40Z" fill="#67e8f9"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-fuchsia-100 to-cyan-200 bg-clip-text text-transparent truncate">
+              Lanzador Web
+            </h1>
+            <p class="text-[11px] sm:text-xs text-white/75 truncate">
+              Tu acceso rápido y scripts web
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Reloj en tiempo real -->
+          <div class="text-right hidden xs:block sm:block">
+            <div id="clockTime" class="text-sm font-bold tabular-nums tracking-tight text-white leading-none">--:--:--</div>
+            <div id="clockDate" class="text-[10px] text-cyan-200/85 font-medium mt-0.5 capitalize leading-none">--</div>
+          </div>
+          <!-- Botón Instalar -->
+          <button
+            id="installBtn"
+            type="button"
+            class="btn-amber text-white text-xs font-bold px-3 py-2 rounded-2xl flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap"
+            title="Instalar Lanzador Web"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"/>
+              <path d="m7 10 5 5 5-5"/>
+              <path d="M5 21h14"/>
+            </svg>
+            <span>Instalar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Reloj compacto solo en móviles muy pequeños -->
+      <div class="flex items-center justify-between text-[11px] text-white/80 sm:hidden px-1">
+        <span id="clockDateMobile" class="capitalize font-medium text-cyan-100/90">--</span>
+        <span id="clockTimeMobile" class="font-bold tabular-nums text-white">--:--:--</span>
+      </div>
+
+      <!-- Menú de 3 pestañas -->
+      <nav class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/25 border border-white/10" role="tablist" aria-label="Navegación principal">
+        <button type="button" role="tab" data-tab="inicio" class="tab-btn active-tab rounded-xl py-2.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5"/>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+          </svg>
+          <span>Inicio</span>
+        </button>
+        <button type="button" role="tab" data-tab="consola" class="tab-btn rounded-xl py-2.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+          <span>Consola JS</span>
+        </button>
+        <button type="button" role="tab" data-tab="otros" class="tab-btn rounded-xl py-2.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Otros</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 2. PESTAÑA "INICIO" -->
+    <main id="panel-inicio" class="tab-panel fade-panel space-y-4">
+
+      <!-- Barra inteligente (Omnibox) -->
+      <section class="glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-white/80">Barra inteligente</span>
+            <span id="omniboxModeBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-fuchsia-500/25 text-fuchsia-100 border border-fuchsia-300/35">
+              <span class="w-1.5 h-1.5 rounded-full bg-fuchsia-300"></span>
+              <span id="omniboxModeText">Búsqueda</span>
+            </span>
+          </div>
+          <span id="omniboxEngineHint" class="text-[11px] text-cyan-200/85 font-medium">Usando Google</span>
+        </div>
+
+        <form id="omniboxForm" class="space-y-2.5" autocomplete="off">
+          <div class="relative flex items-center">
+            <div class="absolute left-3.5 text-white/60 pointer-events-none" id="omniboxIcon">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+            <input
+              id="omniboxInput"
+              type="text"
+              inputmode="url"
+              enterkeyhint="go"
+              placeholder="Escribe una URL o lo que quieras buscar..."
+              class="w-full pl-11 pr-11 py-3.5 rounded-2xl bg-black/30 border border-white/20 text-white placeholder-white/45 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-cyan-400/70 focus:border-cyan-300/60 transition"
+            />
+            <button
+              id="omniboxClearBtn"
+              type="button"
+              aria-label="Limpiar barra"
+              class="hidden absolute right-2.5 w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 flex items-center justify-center transition active:scale-90"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="omniboxPasteBtn"
+              type="button"
+              class="glass-chip hover:bg-white/15 text-white text-xs sm:text-sm font-semibold py-2.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 transition active:scale-95"
+            >
+              <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="4" rx="1"/>
+                <path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/>
+              </svg>
+              <span>Pegar</span>
+            </button>
+            <button
+              id="omniboxSubmitBtn"
+              type="submit"
+              class="btn-gradient text-white text-xs sm:text-sm font-bold py-2.5 px-4 rounded-2xl flex items-center justify-center gap-1.5 transition active:scale-95"
+            >
+              <span id="omniboxSubmitText">Buscar</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"/>
+                <path d="m12 5 7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <!-- Banner "Enlace listo para abrir" -->
+        <div
+          id="readyLinkBanner"
+          class="hidden rounded-2xl p-3 bg-gradient-to-r from-cyan-500/20 via-violet-500/20 to-fuchsia-500/20 border border-cyan-300/45 flex items-center justify-between gap-3 fade-panel"
+        >
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Enlace listo para abrir</span>
+            </div>
+            <p id="readyLinkPreview" class="text-xs sm:text-sm text-white/95 font-medium truncate mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              id="copyReadyLinkBtn"
+              type="button"
+              class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition active:scale-90"
+              title="Copiar enlace"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+            <button
+              id="openReadyLinkBtn"
+              type="button"
+              class="bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl transition active:scale-95 whitespace-nowrap shadow-lg shadow-cyan-500/30"
+            >
+              Abrir ↗
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Buscador activo -->
+      <section class="glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-fuchsia-400 to-cyan-400"></span>
+            Buscador activo
+          </h2>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="addEngineBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-fuchsia-500/25 hover:bg-fuchsia-500/40 border border-fuchsia-300/35 text-fuchsia-100 transition active:scale-95">
+              + Agregar
+            </button>
+            <button id="editEngineModeBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/35 text-amber-100 transition active:scale-95">
+              Editar
+            </button>
+            <button id="deleteEngineModeBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/35 text-rose-100 transition active:scale-95">
+              Eliminar
+            </button>
+            <button id="restoreEnginesBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/85 transition active:scale-95">
+              Restaurar
+            </button>
+          </div>
+        </div>
+        <div id="enginesModeHint" class="hidden text-[11px] font-semibold px-3 py-1.5 rounded-xl"></div>
+        <div id="enginesList" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </section>
+
+      <!-- Accesos rápidos -->
+      <section class="glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-amber-400 to-fuchsia-400"></span>
+            Accesos rápidos
+          </h2>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="addShortcutBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-300/35 text-cyan-100 transition active:scale-95">
+              + Agregar
+            </button>
+            <button id="editShortcutModeBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/35 text-amber-100 transition active:scale-95">
+              Editar
+            </button>
+            <button id="deleteShortcutModeBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/35 text-rose-100 transition active:scale-95">
+              Eliminar
+            </button>
+            <button id="restoreShortcutsBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/85 transition active:scale-95">
+              Restaurar
+            </button>
+          </div>
+        </div>
+        <div id="shortcutsModeHint" class="hidden text-[11px] font-semibold px-3 py-1.5 rounded-xl"></div>
+        <div id="shortcutsGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
+      </section>
+
+      <!-- Recientes -->
+      <section class="glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-violet-400"></span>
+            Recientes
+            <span id="recentsCount" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-white/75">0/8</span>
+          </h2>
+          <button id="clearRecentsBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-rose-500/18 hover:bg-rose-500/30 border border-rose-300/30 text-rose-100 transition active:scale-95">
+            Limpiar todo
+          </button>
+        </div>
+        <div id="recentsList" class="space-y-2"></div>
+      </section>
+    </main>
+
+    <!-- 3. PESTAÑA "CONSOLA JS" (USERSCRIPTS TIPO VIOLENTMONKEY) -->
+    <main id="panel-consola" class="tab-panel hidden fade-panel space-y-4">
+
+      <!-- Cabecera gestor de userscripts -->
+      <section class="glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <span class="inline-flex w-7 h-7 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 items-center justify-center text-slate-950 font-black text-xs shadow">JS</span>
+              Userscripts
+            </h2>
+            <p class="text-xs text-white/75 mt-1">
+              Instala, activa y configura scripts con URL objetivo al estilo Violentmonkey.
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label class="cursor-pointer text-[11px] font-bold px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition active:scale-95">
+              Importar .js
+              <input id="importScriptInput" type="file" accept=".js,.user.js,text/javascript" class="hidden" />
+            </label>
+            <button id="newScriptBtn" type="button" class="btn-gradient text-white text-xs font-bold px-3.5 py-2 rounded-xl transition active:scale-95">
+              + Nuevo script
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra rápida de apertura con script activo -->
+        <div class="rounded-2xl p-3 bg-black/25 border border-white/15 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-200">Probar / Abrir página con scripts</span>
+            <span id="matchedScriptsBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/75">0 coincidencias</span>
+          </div>
+          <div class="flex gap-2">
+            <input
+              id="targetPageUrlInput"
+              type="text"
+              inputmode="url"
+              placeholder="https://es.wikipedia.org/wiki/..."
+              class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-black/30 border border-white/20 text-xs sm:text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-cyan-400/70"
+            />
+            <button
+              id="openTargetPageBtn"
+              type="button"
+              class="bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-105 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl transition active:scale-95 whitespace-nowrap"
+            >
+              Abrir ↗
+            </button>
+          </div>
+          <!-- Lista de scripts coincidentes con botón activo y opciones -->
+          <div id="matchedScriptsPanel" class="hidden space-y-2 pt-1"></div>
+        </div>
+
+        <!-- Aviso honesto sobre seguridad del navegador -->
+        <div class="rounded-2xl p-3 bg-amber-500/12 border border-amber-300/30 flex items-start gap-2.5 text-[11px] text-amber-100/90 leading-relaxed">
+          <svg class="w-4 h-4 shrink-0 mt-0.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <span>
+            Por seguridad del navegador, una PWA no puede inyectar código automáticamente en pestañas de otros sitios. Usa el <strong>Bookmarklet</strong>, copia el script o expórtalo como <strong>.user.js</strong> (Violentmonkey/Tampermonkey), o ejecútalo al instante en la consola local.
+          </span>
+        </div>
+
+        <!-- Lista de userscripts instalados -->
+        <div id="scriptsList" class="space-y-3"></div>
+      </section>
+
+      <!-- Consola JS rápida (Sandbox local) -->
+      <section class="glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-400"></span>
+            Consola rápida (Sandbox)
+          </h3>
+          <button id="clearConsoleBtn" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 transition active:scale-95">
+            Limpiar salida
+          </button>
+        </div>
+
+        <textarea
+          id="sandboxInput"
+          rows="4"
+          spellcheck="false"
+          class="w-full rounded-2xl p-3 bg-slate-950/65 border border-white/15 font-mono text-xs text-cyan-100 placeholder-white/35 focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
+          placeholder="console.log('Hola desde Lanzador Web');"
+        >console.log('Hola desde Lanzador Web 🚀');
+console.log('Hora actual:', new Date().toLocaleTimeString('es'));
+return 21 * 2;</textarea>
+
+        <div class="flex gap-2">
+          <button id="runSandboxBtn" type="button" class="flex-1 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:brightness-110 text-slate-950 font-extrabold text-xs sm:text-sm py-2.5 rounded-2xl transition active:scale-95 flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            Ejecutar código
+          </button>
+        </div>
+
+        <div id="sandboxOutput" class="rounded-2xl p-3 bg-slate-950/75 border border-white/10 font-mono text-xs space-y-1.5 max-h-56 overflow-y-auto">
+          <div class="text-white/45 italic">La salida de console.log y los resultados aparecerán aquí...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 4. PESTAÑA "OTROS" -->
+    <main id="panel-otros" class="tab-panel hidden fade-panel space-y-4">
+
+      <!-- Estado PWA e instalación -->
+      <section class="glass rounded-3xl p-4 space-y-3">
+        <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-fuchsia-400 to-amber-400"></span>
+          Estado de la aplicación
+        </h2>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="rounded-2xl p-3 bg-black/25 border border-white/12">
+            <div class="text-white/60 text-[11px]">Conexión</div>
+            <div id="pwaOnlineStatus" class="font-bold text-emerald-300 mt-0.5 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> En línea
+            </div>
+          </div>
+          <div class="rounded-2xl p-3 bg-black/25 border border-white/12">
+            <div class="text-white/60 text-[11px]">Service Worker</div>
+            <div id="pwaSwStatus" class="font-bold text-cyan-200 mt-0.5">Comprobando...</div>
+          </div>
+          <div class="rounded-2xl p-3 bg-black/25 border border-white/12">
+            <div class="text-white/60 text-[11px]">Modo pantalla</div>
+            <div id="pwaDisplayStatus" class="font-bold text-violet-200 mt-0.5">Navegador</div>
+          </div>
+          <div class="rounded-2xl p-3 bg-black/25 border border-white/12">
+            <div class="text-white/60 text-[11px]">Almacenamiento</div>
+            <div id="pwaStorageStatus" class="font-bold text-amber-200 mt-0.5">localStorage activo</div>
+          </div>
+        </div>
+
+        <button id="installBtnSecondary" type="button" class="w-full btn-amber text-white text-sm font-bold py-3 rounded-2xl transition active:scale-95">
+          Instalar en Android / Escritorio
+        </button>
+
+        <div class="rounded-2xl p-3 bg-white/5 border border-white/10 text-[11px] text-white/75 space-y-1">
+          <div class="font-bold text-white/90">Cómo publicar en GitHub Pages:</div>
+          <p>1. Sube <code>index.html</code>, <code>manifest.json</code>, <code>sw.js</code> y la carpeta <code>icons/</code> a la raíz de tu repositorio.</p>
+          <p>2. En <strong>Settings → Pages</strong>, activa la rama principal (<code>main</code>) y guarda.</p>
+          <p>3. Abre el enlace HTTPS en Android Chrome y pulsa <strong>Instalar</strong>.</p>
+        </div>
+      </section>
+
+      <!-- Preferencias -->
+      <section class="glass rounded-3xl p-4 space-y-3">
+        <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400"></span>
+          Preferencias
+        </h2>
+
+        <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-black/20 border border-white/10 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-white">Abrir en pestaña nueva</div>
+            <div class="text-[11px] text-white/65">Mantiene Lanzador Web abierto al visitar enlaces</div>
+          </div>
+          <button id="toggleNewTab" type="button" class="toggle-track" data-on="true" aria-label="Abrir en pestaña nueva">
+            <span class="toggle-thumb"></span>
+          </button>
+        </label>
+
+        <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-black/20 border border-white/10 cursor-pointer">
+          <div>
+            <div class="text-sm font-semibold text-white">Guardar recientes</div>
+            <div class="text-[11px] text-white/65">Registra tus últimas 8 búsquedas o URLs</div>
+          </div>
+          <button id="toggleSaveRecents" type="button" class="toggle-track" data-on="true" aria-label="Guardar recientes">
+            <span class="toggle-thumb"></span>
+          </button>
+        </label>
+      </section>
+
+      <!-- Copia de seguridad y restablecimiento -->
+      <section class="glass rounded-3xl p-4 space-y-3">
+        <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-amber-400 to-cyan-400"></span>
+          Datos y copia de seguridad
+        </h2>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="exportBackupBtn" type="button" class="glass-chip hover:bg-white/15 text-white text-xs sm:text-sm font-bold py-3 px-3 rounded-2xl transition active:scale-95">
+            Exportar JSON
+          </button>
+          <label class="cursor-pointer glass-chip hover:bg-white/15 text-white text-xs sm:text-sm font-bold py-3 px-3 rounded-2xl text-center transition active:scale-95">
+            Importar JSON
+            <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+
+        <button id="resetAllBtn" type="button" class="w-full py-3 rounded-2xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/40 text-rose-100 text-xs sm:text-sm font-bold transition active:scale-95">
+          Restablecer toda la aplicación
+        </button>
+      </section>
+
+      <footer class="text-center text-[11px] text-white/55 pb-2">
+        Lanzador Web · PWA v1.0 · Hecho para Android y GitHub Pages
+      </footer>
+    </main>
+  </div>
+
+  <!-- MODAL GENÉRICO (sin alert/confirm) -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div id="modalCard" class="glass-strong rounded-3xl w-full max-w-lg max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 fade-panel">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="modalTitle" class="text-base sm:text-lg font-extrabold text-white">Título</h3>
+        <button id="modalCloseBtn" type="button" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 transition active:scale-90">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div id="modalBody" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR DE TOASTS -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. ALMACENAMIENTO SEGURO (localStorage protegido con try/catch)
+      // ============================================================
+      const STORAGE_KEY = 'lanzador_web_state_v1';
+      let memoryFallback = null;
+      let storageAvailable = true;
+
+      function safeGetItem(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          storageAvailable = false;
+          return memoryFallback;
+        }
+      }
+
+      function safeSetItem(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+          return true;
+        } catch (err) {
+          storageAvailable = false;
+          memoryFallback = value;
+          return false;
+        }
+      }
+
+      // Datos por defecto
+      const DEFAULT_ENGINES = [
+        {
+          id: 'eng_google',
+          name: 'Google',
+          url: 'https://www.google.com/search?q=%s',
+          icon: 'G',
+          accent: 'from-cyan-400 via-blue-500 to-violet-500'
+        },
+        {
+          id: 'eng_ddg',
+          name: 'DuckDuckGo',
+          url: 'https://duckduckgo.com/?q=%s',
+          icon: '🦆',
+          accent: 'from-amber-400 via-orange-500 to-rose-500'
+        }
+      ];
+
+      const DEFAULT_SHORTCUTS = [
+        {
+          id: 'sc_google',
+          name: 'Google',
+          url: 'https://www.google.com',
+          icon: 'G',
+          accent: 'from-blue-500 via-cyan-400 to-emerald-400'
+        },
+        {
+          id: 'sc_youtube',
+          name: 'YouTube',
+          url: 'https://www.youtube.com',
+          icon: '▶',
+          accent: 'from-rose-500 via-red-500 to-amber-400'
+        },
+        {
+          id: 'sc_translate',
+          name: 'Traductor',
+          url: 'https://translate.google.com',
+          icon: '文',
+          accent: 'from-violet-500 via-fuchsia-500 to-cyan-400'
+        }
+      ];
+
+      const DEFAULT_SCRIPTS = [
+        {
+          id: 'scr_resaltar',
+          name: 'Resaltar enlaces externos',
+          description: 'Subraya y marca con borde fucsia los enlaces externos en la página abierta.',
+          matches: ['https://es.wikipedia.org/wiki/*', 'https://example.com/*'],
+          enabled: true,
+          code: `const links = document.querySelectorAll('a[href^="http"]');
+let count = 0;
+links.forEach(a => {
+  if (!a.href.includes(location.hostname)) {
+    a.style.outline = '2px solid #ec4899';
+    a.style.borderRadius = '4px';
+    a.style.padding = '0 3px';
+    count++;
+  }
+});
+console.log('Enlaces externos resaltados:', count);`
+        },
+        {
+          id: 'scr_contador',
+          name: 'Contador de palabras',
+          description: 'Cuenta las palabras visibles de la página y muestra un aviso flotante.',
+          matches: ['*://*/*'],
+          enabled: false,
+          code: `const texto = (document.body.innerText || '').trim();
+const palabras = texto ? texto.split(/\\s+/).length : 0;
+console.log('Total de palabras visibles:', palabras);
+const badge = document.createElement('div');
+badge.textContent = palabras + ' palabras';
+badge.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:999999;background:linear-gradient(135deg,#ec4899,#7c3aed);color:#fff;padding:8px 14px;border-radius:999px;font:700 13px sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.35);';
+document.body.appendChild(badge);
+setTimeout(() => badge.remove(), 4000);`
+        }
+      ];
+
+      const ACCENT_OPTIONS = [
+        { label: 'Fucsia → Violeta', value: 'from-fuchsia-500 via-violet-500 to-cyan-400' },
+        { label: 'Cian → Azul', value: 'from-cyan-400 via-blue-500 to-violet-500' },
+        { label: 'Ámbar → Rosa', value: 'from-amber-400 via-orange-500 to-rose-500' },
+        { label: 'Verde → Cian', value: 'from-emerald-400 via-teal-400 to-cyan-500' },
+        { label: 'Rojo → Ámbar', value: 'from-rose-500 via-red-500 to-amber-400' },
+        { label: 'Violeta → Fucsia', value: 'from-violet-600 via-purple-500 to-pink-500' }
+      ];
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function getDefaultState() {
+        return {
+          engines: clone(DEFAULT_ENGINES),
+          activeEngineId: DEFAULT_ENGINES[0].id,
+          shortcuts: clone(DEFAULT_SHORTCUTS),
+          recents: [],
+          scripts: clone(DEFAULT_SCRIPTS),
+          settings: {
+            openNewTab: true,
+            saveRecents: true
+          }
+        };
+      }
+
+      function loadState() {
+        const raw = safeGetItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        try {
+          const parsed = JSON.parse(raw);
+          const def = getDefaultState();
+          const state = {
+            engines: Array.isArray(parsed.engines) && parsed.engines.length > 0 ? parsed.engines : def.engines,
+            activeEngineId: parsed.activeEngineId || def.activeEngineId,
+            shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : def.shortcuts,
+            recents: Array.isArray(parsed.recents) ? parsed.recents.slice(0, 8) : [],
+            scripts: Array.isArray(parsed.scripts) ? parsed.scripts : def.scripts,
+            settings: {
+              openNewTab: parsed.settings && typeof parsed.settings.openNewTab === 'boolean' ? parsed.settings.openNewTab : true,
+              saveRecents: parsed.settings && typeof parsed.settings.saveRecents === 'boolean' ? parsed.settings.saveRecents : true
+            }
+          };
+          if (!state.engines.some(e => e.id === state.activeEngineId)) {
+            state.activeEngineId = state.engines[0].id;
+          }
+          return state;
+        } catch (err) {
+          return getDefaultState();
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        safeSetItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      // Modos temporales de UI
+      let engineMode = 'normal'; // normal | edit | delete
+      let shortcutMode = 'normal'; // normal | edit | delete
+      let deferredInstallPrompt = null;
+
+      // Utilidades
+      function uid(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // ============================================================
+      // 2. TOASTS (en lugar de alert/confirm)
+      // ============================================================
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const styles = {
+          success: 'bg-emerald-950/90 border-emerald-400/60 text-emerald-100',
+          error: 'bg-rose-950/90 border-rose-400/60 text-rose-100',
+          warning: 'bg-amber-950/90 border-amber-400/60 text-amber-100',
+          info: 'bg-violet-950/90 border-fuchsia-400/50 text-white'
+        };
+        const icons = {
+          success: '✓',
+          error: '!',
+          warning: '⚠',
+          info: '✦'
+        };
+        const toast = document.createElement('div');
+        toast.className = `toast-item pointer-events-auto w-full px-3.5 py-2.5 rounded-2xl border backdrop-blur-xl shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-semibold ${styles[type] || styles.info}`;
+        toast.innerHTML = `<span class="w-5 h-5 rounded-full bg-white/15 flex items-center justify-center text-xs shrink-0">${icons[type] || '✦'}</span><span class="flex-1">${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 260);
+        }, 2800);
+      }
+
+      // ============================================================
+      // 3. MODAL GENÉRICO
+      // ============================================================
+      const modalBackdrop = document.getElementById('modalBackdrop');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+      function openModal(title, htmlContent, onMount) {
+        modalTitle.textContent = title;
+        modalBody.innerHTML = htmlContent;
+        modalBackdrop.classList.remove('hidden');
+        if (typeof onMount === 'function') onMount(modalBody);
+      }
+
+      function closeModal() {
+        modalBackdrop.classList.add('hidden');
+        modalBody.innerHTML = '';
+      }
+
+      modalCloseBtn.addEventListener('click', closeModal);
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+
+      function openConfirmModal(title, message, confirmLabel, onConfirm) {
+        openModal(
+          title,
+          `
+            <p class="text-sm text-white/85 leading-relaxed">${escapeHtml(message)}</p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+              <button type="button" id="confirmCancelBtn" class="glass-chip hover:bg-white/15 text-white text-sm font-bold py-2.5 rounded-2xl transition active:scale-95">Cancelar</button>
+              <button type="button" id="confirmOkBtn" class="bg-gradient-to-r from-rose-500 to-amber-500 text-white text-sm font-bold py-2.5 rounded-2xl transition active:scale-95">${escapeHtml(confirmLabel || 'Confirmar')}</button>
+            </div>
+          `,
+          (body) => {
+            body.querySelector('#confirmCancelBtn').addEventListener('click', closeModal);
+            body.querySelector('#confirmOkBtn').addEventListener('click', () => {
+              closeModal();
+              onConfirm();
+            });
+          }
+        );
+      }
+
+      // ============================================================
+      // 4. RELOJ EN TIEMPO REAL
+      // ============================================================
+      function updateClock() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        const dateStr = now.toLocaleDateString('es', { weekday: 'short', day: '2-digit', month: 'short' });
+        const ct = document.getElementById('clockTime');
+        const cd = document.getElementById('clockDate');
+        const ctm = document.getElementById('clockTimeMobile');
+        const cdm = document.getElementById('clockDateMobile');
+        if (ct) ct.textContent = timeStr;
+        if (cd) cd.textContent = dateStr;
+        if (ctm) ctm.textContent = timeStr;
+        if (cdm) cdm.textContent = dateStr;
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // ============================================================
+      // 5. PESTAÑAS
+      // ============================================================
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const tabPanels = {
+        inicio: document.getElementById('panel-inicio'),
+        consola: document.getElementById('panel-consola'),
+        otros: document.getElementById('panel-otros')
+      };
+
+      function switchTab(tabName) {
+        tabButtons.forEach((btn) => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.className = isActive
+            ? 'tab-btn active-tab rounded-xl py-2.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition btn-gradient text-white shadow-lg'
+            : 'tab-btn rounded-xl py-2.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition text-white/70 hover:text-white hover:bg-white/10';
+        });
+        Object.entries(tabPanels).forEach(([key, panel]) => {
+          if (key === tabName) {
+            panel.classList.remove('hidden');
+          } else {
+            panel.classList.add('hidden');
+          }
+        });
+        if (tabName === 'otros') updatePwaStatusUI();
+        if (tabName === 'consola') renderMatchedScripts();
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      switchTab('inicio');
+
+      // ============================================================
+      // 6. DETECCIÓN DE URL VS BÚSQUEDA (OMNIBOX)
+      // ============================================================
+      function getActiveEngine() {
+        return state.engines.find((e) => e.id === state.activeEngineId) || state.engines[0];
+      }
+
+      function normalizeUrlIfDirect(raw) {
+        const val = (raw || '').trim();
+        if (!val) return null;
+        if (/^https?:\/\//i.test(val)) {
+          try {
+            return new URL(val).href;
+          } catch {
+            return null;
+          }
+        }
+        // localhost o IP
+        if (/^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/.*)?$/i.test(val)) {
+          return 'http://' + val;
+        }
+        // Dominio con punto sin espacios
+        if (!/\s/.test(val) && /^[a-z0-9-]+(\.[a-z0-9-]+)+([/:?#].*)?$/i.test(val)) {
+          return 'https://' + val;
+        }
+        return null;
+      }
+
+      function buildDestination(raw) {
+        const val = (raw || '').trim();
+        if (!val) return { kind: 'empty', url: '', display: '' };
+        const directUrl = normalizeUrlIfDirect(val);
+        if (directUrl) {
+          return { kind: 'url', url: directUrl, display: val };
+        }
+        const eng = getActiveEngine();
+        const searchUrl = eng.url.replace('%s', encodeURIComponent(val));
+        return { kind: 'search', url: searchUrl, display: val, engineName: eng.name };
+      }
+
+      function openUrl(url, addHistoryItem) {
+        if (!url) return;
+        if (addHistoryItem && state.settings.saveRecents) {
+          state.recents = [
+            {
+              id: uid('rec'),
+              kind: addHistoryItem.kind,
+              label: addHistoryItem.display,
+              url,
+              engineName: addHistoryItem.engineName || '',
+              ts: Date.now()
+            },
+            ...state.recents.filter((r) => r.url !== url)
+          ].slice(0, 8);
+          saveState();
+          renderRecents();
+        }
+        if (state.settings.openNewTab) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        } else {
+          window.location.href = url;
+        }
+      }
+
+      const omniboxInput = document.getElementById('omniboxInput');
+      const omniboxForm = document.getElementById('omniboxForm');
+      const omniboxClearBtn = document.getElementById('omniboxClearBtn');
+      const omniboxPasteBtn = document.getElementById('omniboxPasteBtn');
+      const omniboxModeBadge = document.getElementById('omniboxModeBadge');
+      const omniboxModeText = document.getElementById('omniboxModeText');
+      const omniboxSubmitText = document.getElementById('omniboxSubmitText');
+      const omniboxEngineHint = document.getElementById('omniboxEngineHint');
+      const omniboxIcon = document.getElementById('omniboxIcon');
+      const readyLinkBanner = document.getElementById('readyLinkBanner');
+      const readyLinkPreview = document.getElementById('readyLinkPreview');
+      const openReadyLinkBtn = document.getElementById('openReadyLinkBtn');
+      const copyReadyLinkBtn = document.getElementById('copyReadyLinkBtn');
+
+      function updateOmniboxUI() {
+        const raw = omniboxInput.value;
+        const dest = buildDestination(raw);
+        const eng = getActiveEngine();
+
+        omniboxEngineHint.textContent = `Usando ${eng.name}`;
+        omniboxClearBtn.classList.toggle('hidden', raw.length === 0);
+
+        if (dest.kind === 'url') {
+          omniboxModeText.textContent = 'URL directa';
+          omniboxModeBadge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cyan-500/25 text-cyan-100 border border-cyan-300/45';
+          omniboxModeBadge.querySelector('span').className = 'w-1.5 h-1.5 rounded-full bg-cyan-300';
+          omniboxSubmitText.textContent = 'Abrir';
+          omniboxIcon.innerHTML = `<svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+          readyLinkBanner.classList.remove('hidden');
+          readyLinkPreview.textContent = dest.url;
+        } else if (dest.kind === 'search') {
+          omniboxModeText.textContent = `Búsqueda en ${eng.name}`;
+          omniboxModeBadge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-fuchsia-500/25 text-fuchsia-100 border border-fuchsia-300/40';
+          omniboxModeBadge.querySelector('span').className = 'w-1.5 h-1.5 rounded-full bg-fuchsia-300';
+          omniboxSubmitText.textContent = 'Buscar';
+          omniboxIcon.innerHTML = `<svg class="w-5 h-5 text-fuchsia-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+          readyLinkBanner.classList.remove('hidden');
+          readyLinkPreview.textContent = dest.url;
+        } else {
+          omniboxModeText.textContent = 'Búsqueda / URL';
+          omniboxModeBadge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-white/80 border border-white/20';
+          omniboxModeBadge.querySelector('span').className = 'w-1.5 h-1.5 rounded-full bg-white/70';
+          omniboxSubmitText.textContent = 'Buscar';
+          omniboxIcon.innerHTML = `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+          readyLinkBanner.classList.add('hidden');
+          readyLinkPreview.textContent = '';
+        }
+      }
+
+      omniboxInput.addEventListener('input', updateOmniboxUI);
+
+      omniboxClearBtn.addEventListener('click', () => {
+        omniboxInput.value = '';
+        updateOmniboxUI();
+        omniboxInput.focus();
+      });
+
+      omniboxPasteBtn.addEventListener('click', async () => {
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.readText) {
+            showToast('Tu navegador no permite pegar automáticamente', 'warning');
+            return;
+          }
+          const text = await navigator.clipboard.readText();
+          if (!text.trim()) {
+            showToast('El portapapeles está vacío', 'warning');
+            return;
+          }
+          omniboxInput.value = text.trim();
+          updateOmniboxUI();
+          showToast('Texto pegado desde el portapapeles', 'success');
+        } catch (err) {
+          showToast('Permiso de portapapeles denegado. Pega manualmente.', 'warning');
+        }
+      });
+
+      omniboxForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dest = buildDestination(omniboxInput.value);
+        if (dest.kind === 'empty') {
+          showToast('Escribe una URL o término de búsqueda', 'warning');
+          omniboxInput.focus();
+          return;
+        }
+        openUrl(dest.url, dest);
+        showToast(dest.kind === 'url' ? 'Abriendo enlace directo' : `Buscando en ${dest.engineName}`, 'success');
+      });
+
+      openReadyLinkBtn.addEventListener('click', () => {
+        const dest = buildDestination(omniboxInput.value);
+        if (dest.kind === 'empty') return;
+        openUrl(dest.url, dest);
+        showToast('Enlace abierto', 'success');
+      });
+
+      copyReadyLinkBtn.addEventListener('click', async () => {
+        const dest = buildDestination(omniboxInput.value);
+        if (!dest.url) return;
+        await copyToClipboard(dest.url, 'Enlace copiado');
+      });
+
+      async function copyToClipboard(text, okMsg = 'Copiado al portapapeles') {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast(okMsg, 'success');
+        } catch (err) {
+          showToast('No se pudo copiar automáticamente', 'error');
+        }
+      }
+
+      // ============================================================
+      // 7. BUSCADORES (Agregar, Editar, Eliminar dejando >= 1, Restaurar)
+      // ============================================================
+      function renderEngines() {
+        const list = document.getElementById('enginesList');
+        const hint = document.getElementById('enginesModeHint');
+        const delBtn = document.getElementById('deleteEngineModeBtn');
+        const editBtn = document.getElementById('editEngineModeBtn');
+
+        delBtn.classList.toggle('ring-2', engineMode === 'delete');
+        delBtn.classList.toggle('ring-rose-400', engineMode === 'delete');
+        editBtn.classList.toggle('ring-2', engineMode === 'edit');
+        editBtn.classList.toggle('ring-amber-300', engineMode === 'edit');
+
+        if (engineMode === 'delete') {
+          hint.className = 'text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-300/40 text-rose-100';
+          hint.textContent = 'Modo Eliminar activo: pulsa un buscador para borrarlo (debe quedar al menos uno).';
+          hint.classList.remove('hidden');
+        } else if (engineMode === 'edit') {
+          hint.className = 'text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-300/40 text-amber-100';
+          hint.textContent = 'Modo Editar activo: pulsa un buscador para modificarlo.';
+          hint.classList.remove('hidden');
+        } else {
+          hint.classList.add('hidden');
+        }
+
+        list.innerHTML = '';
+        state.engines.forEach((eng) => {
+          const isActive = eng.id === state.activeEngineId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          let extraClass = isActive ? 'glass-chip-active' : 'glass-chip hover:bg-white/15';
+          if (engineMode === 'delete') extraClass = 'glass-chip shake-card';
+          if (engineMode === 'edit') extraClass = 'glass-chip edit-card';
+
+          btn.className = `relative rounded-2xl p-2.5 flex items-center gap-2.5 text-left transition active:scale-95 ${extraClass}`;
+          btn.innerHTML = `
+            <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${escapeHtml(eng.accent || ACCENT_OPTIONS[0].value)} flex items-center justify-center text-white font-extrabold text-sm shadow shrink-0">
+              ${escapeHtml(eng.icon || eng.name.charAt(0).toUpperCase())}
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(eng.name)}</span>
+              <span class="block text-[10px] text-white/60 truncate">${isActive ? 'Activo' : 'Tocar para usar'}</span>
+            </span>
+            ${engineMode === 'delete'
+              ? '<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center shadow">×</span>'
+              : engineMode === 'edit'
+              ? '<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black flex items-center justify-center shadow">✎</span>'
+              : isActive
+              ? '<span class="w-5 h-5 rounded-full bg-cyan-400 text-slate-950 text-xs font-black flex items-center justify-center shrink-0">✓</span>'
+              : ''}
+          `;
+
+          btn.addEventListener('click', () => {
+            if (engineMode === 'delete') {
+              if (state.engines.length <= 1) {
+                showToast('Debe quedar al menos un buscador activo', 'warning');
+                return;
+              }
+              state.engines = state.engines.filter((e) => e.id !== eng.id);
+              if (state.activeEngineId === eng.id) {
+                state.activeEngineId = state.engines[0].id;
+              }
+              saveState();
+              renderEngines();
+              updateOmniboxUI();
+              showToast(`Buscador "${eng.name}" eliminado`, 'info');
+            } else if (engineMode === 'edit') {
+              openEngineModal(eng);
+            } else {
+              state.activeEngineId = eng.id;
+              saveState();
+              renderEngines();
+              updateOmniboxUI();
+              showToast(`Buscador activo: ${eng.name}`, 'success');
+            }
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      function openEngineModal(existing = null) {
+        const isEdit = Boolean(existing);
+        const selectedAccent = existing?.accent || ACCENT_OPTIONS[0].value;
+        openModal(
+          isEdit ? 'Editar buscador' : 'Agregar buscador',
+          `
+            <form id="engineForm" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-white/80 mb-1">Nombre</label>
+                <input id="engName" type="text" required value="${escapeHtml(existing?.name || '')}" placeholder="Ej. Wikipedia ES"
+                  class="w-full px-3 py-2.5 rounded-2xl bg-black/30 border border-white/20 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-fuchsia-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-white/80 mb-1">URL de búsqueda (debe incluir <code>%s</code>)</label>
+                <input id="engUrl" type="text" required value="${escapeHtml(existing?.url || '')}" placeholder="https://es.wikipedia.org/w/index.php?search=%s"
+                  class="w-full px-3 py-2.5 rounded-2xl bg-black/30 border border-white/20 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-cyan-400 font-mono" />
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-xs font-bold text-white/80 mb-1">Ícono / Emoji</label>
+                  <input id="engIcon" type="text" maxlength="3" value="${escapeHtml(existing?.icon || '')}" placeholder="🔎"
+                    class="w-full px-3 py-2.5 rounded-2xl bg-black/30 border border-white/20 text-sm text-white text-center focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                </div>
+                <div class="col-span-2">
+                  <label class="block text-xs font-bold text-white/80 mb-1">Color</label>
+                  <select id="engAccent" class="w-full px-3 py-2.5 rounded-2xl bg-slate-900 border border-white/20 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-400">
+                    ${ACCENT_OPTIONS.map((a) => `<option value="${a.value}" ${a.value === selectedAccent ? 'selected' : ''}>${a.label}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button type="button" id="engCancel" class="glass-chip hover:bg-white/15 text-white text-sm font-bold py-2.5 rounded-2xl">Cancelar</button>
+                <button type="submit" class="btn-gradient text-white text-sm font-bold py-2.5 rounded-2xl">${isEdit ? 'Guardar cambios' : 'Agregar'}</button>
+              </div>
+            </form>
+          `,
+          (body) => {
+            body.querySelector('#engCancel').addEventListener('click', closeModal);
+            body.querySelector('#engineForm').addEventListener('submit', (e) => {
+              e.preventDefault();
+              const name = body.querySelector('#engName').value.trim();
+              let url = body.querySelector('#engUrl').value.trim();
+              const icon = body.querySelector('#engIcon').value.trim() || name.charAt(0).toUpperCase();
+              const accent = body.querySelector('#engAccent').value;
+
+              if (!name) {
+                showToast('Ingresa un nombre para el buscador', 'warning');
+                return;
+              }
+              if (!url.includes('%s')) {
+                showToast('La URL debe incluir %s donde irá la búsqueda', 'warning');
+                return;
+              }
+              if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+              if (isEdit) {
+                state.engines = state.engines.map((item) =>
+                  item.id === existing.id ? { ...item, name, url, icon, accent } : item
+                );
+                showToast(`Buscador "${name}" actualizado`, 'success');
+              } else {
+                const newEng = { id: uid('eng'), name, url, icon, accent };
+                state.engines.push(newEng);
+                state.activeEngineId = newEng.id;
+                showToast(`Buscador "${name}" agregado`, 'success');
+              }
+              engineMode = 'normal';
+              saveState();
+              renderEngines();
+              updateOmniboxUI();
+              closeModal();
+            });
+          }
+        );
+      }
+
+      document.getElementById('addEngineBtn').addEventListener('click', () => openEngineModal(null));
+      document.getElementById('editEngineModeBtn').addEventListener('click', () => {
+        engineMode = engineMode === 'edit' ? 'normal' : 'edit';
+        renderEngines();
+      });
+      document.getElementById('deleteEngineModeBtn').addEventListener('click', () => {
+        engineMode = engineMode === 'delete' ? 'normal' : 'delete';
+        renderEngines();
+      });
+      document.getElementById('restoreEnginesBtn').addEventListener('click', () => {
+        state.engines = clone(DEFAULT_ENGINES);
+        state.activeEngineId = DEFAULT_ENGINES[0].id;
+        engineMode = 'normal';
+        saveState();
+        renderEngines();
+        updateOmniboxUI();
+        showToast('Buscadores restaurados por defecto', 'success');
+      });
+
+      // ============================================================
+      // 8. ACCESOS RÁPIDOS (Agregar, Editar, Eliminar, Restaurar)
+      // ============================================================
+      function renderShortcuts() {
+        const grid = document.getElementById('shortcutsGrid');
+        const hint = document.getElementById('shortcutsModeHint');
+        const delBtn = document.getElementById('deleteShortcutModeBtn');
+        const editBtn = document.getElementById('editShortcutModeBtn');
+
+        delBtn.classList.toggle('ring-2', shortcutMode === 'delete');
+        delBtn.classList.toggle('ring-rose-400', shortcutMode === 'delete');
+        editBtn.classList.toggle('ring-2', shortcutMode === 'edit');
+        editBtn.classList.toggle('ring-amber-300', shortcutMode === 'edit');
+
+        if (shortcutMode === 'delete') {
+          hint.className = 'text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-300/40 text-rose-100';
+          hint.textContent = 'Modo Eliminar activo: pulsa cualquier acceso rápido para borrarlo.';
+          hint.classList.remove('hidden');
+        } else if (shortcutMode === 'edit') {
+          hint.className = 'text-[11px] font-semibold px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-300/40 text-amber-100';
+          hint.textContent = 'Modo Editar activo: pulsa un acceso rápido para modificarlo.';
+          hint.classList.remove('hidden');
+        } else {
+          hint.classList.add('hidden');
+        }
+
+        if (state.shortcuts.length === 0) {
+          grid.className = 'grid grid-cols-1';
+          grid.innerHTML = `<div class="rounded-2xl p-4 bg-black/20 border border-dashed border-white/20 text-center text-xs text-white/65">No hay accesos rápidos. Pulsa <strong>+ Agregar</strong> o <strong>Restaurar</strong>.</div>`;
+          return;
+        }
+
+        grid.className = 'grid grid-cols-3 sm:grid-cols-4 gap-2.5';
+        grid.innerHTML = '';
+        state.shortcuts.forEach((sc) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          let modeClass = 'glass-chip hover:bg-white/15';
+          if (shortcutMode === 'delete') modeClass = 'glass-chip shake-card';
+          if (shortcutMode === 'edit') modeClass = 'glass-chip edit-card';
+
+          card.className = `relative rounded-2xl p-3 flex flex-col items-center justify-center gap-2 transition active:scale-95 ${modeClass}`;
+          card.innerHTML = `
+            <span class="w-11 h-11 rounded-2xl bg-gradient-to-br ${escapeHtml(sc.accent || ACCENT_OPTIONS[0].value)} flex items-center justify-center text-white text-lg font-extrabold shadow-lg">
+              ${escapeHtml(sc.icon || sc.name.charAt(0).toUpperCase())}
+            </span>
+            <span class="text-xs font-bold text-white truncate max-w-full">${escapeHtml(sc.name)}</span>
+            ${shortcutMode === 'delete'
+              ? '<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center shadow">×</span>'
+              : shortcutMode === 'edit'
+              ? '<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black flex items-center justify-center shadow">✎</span>'
+              : ''}
+          `;
+          card.addEventListener('click', () => {
+            if (shortcutMode === 'delete') {
+              state.shortcuts = state.shortcuts.filter((s) => s.id !== sc.id);
+              saveState();
+              renderShortcuts();
+              showToast(`Acceso "${sc.name}" eliminado`, 'info');
+            } else if (shortcutMode === 'edit') {
+              openShortcutModal(sc);
+            } else {
+              openUrl(sc.url, { kind: 'url', display: sc.name });
+              showToast(`Abriendo ${sc.name}`, 'success');
+            }
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function openShortcutModal(existing = null) {
+        const isEdit = Boolean(existing);
+        const selectedAccent = existing?.accent || ACCENT_OPTIONS[0].value;
+        openModal(
+          isEdit ? 'Editar acceso rápido' : 'Agregar acceso rápido',
+          `
+            <form id="shortcutForm" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-white/80 mb-1">Nombre</label>
+                <input id="scName" type="text" required value="${escapeHtml(existing?.name || '')}" placeholder="Ej. GitHub"
+                  class="w-full px-3 py-2.5 rounded-2xl bg-black/30 border border-white/20 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-white/80 mb-1">URL del sitio</label>
+                <input id="scUrl" type="text" required value="${escapeHtml(existing?.url || '')}" placeholder="https://github.com"
+                  class="w-full px-3 py-2.5 rounded-2xl bg-black/30 border border-white/20 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-fuchsia-400 font-mono" />
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-xs font-bold text-white/80 mb-1">Ícono / Emoji</label>
+                  <input id="scIcon" type="text" maxlength="3" value="${escapeHtml(existing?.icon || '')}" placeholder="★"
+                    class="w-full px-3 py-2.5 rounded-2xl bg-black/30 border border-white/20 text-sm text-white text-center focus:outline-none focus:ring-2 focus:ring-amber-400" />
+                </div>
+                <div class="col-span-2">
+                  <label class="block text-xs font-bold text-white/80 mb-1">Color</label>
+                  <select id="scAccent" class="w-full px-3 py-2.5 rounded-2xl bg-slate-900 border border-white/20 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-400">
+                    ${ACCENT_OPTIONS.map((a) => `<option value="${a.value}" ${a.value === selectedAccent ? 'selected' : ''}>${a.label}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button type="button" id="scCancel" class="glass-chip hover:bg-white/15 text-white text-sm font-bold py-2.5 rounded-2xl">Cancelar</button>
+                <button type="submit" class="btn-gradient text-white text-sm font-bold py-2.5 rounded-2xl">${isEdit ? 'Guardar cambios' : 'Agregar'}</button>
+              </div>
+            </form>
+          `,
+          (body) => {
+            body.querySelector('#scCancel').addEventListener('click', closeModal);
+            body.querySelector('#shortcutForm').addEventListener('submit', (e) => {
+              e.preventDefault();
+              const name = body.querySelector('#scName').value.trim();
+              let url = body.querySelector('#scUrl').value.trim();
+              const icon = body.querySelector('#scIcon').value.trim() || name.charAt(0).toUpperCase();
+              const accent = body.querySelector('#scAccent').value;
+
+              if (!name || !url) {
+                showToast('Completa nombre y URL', 'warning');
+                return;
+              }
+              if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+              if (isEdit) {
+                state.shortcuts = state.shortcuts.map((item) =>
+                  item.id === existing.id ? { ...item, name, url, icon, accent } : item
+                );
+                showToast(`Acceso "${name}" actualizado`, 'success');
+              } else {
+                state.shortcuts.push({ id: uid('sc'), name, url, icon, accent });
+                showToast(`Acceso "${name}" agregado`, 'success');
+              }
+              shortcutMode = 'normal';
+              saveState();
+              renderShortcuts();
+              closeModal();
+            });
+          }
+        );
+      }
+
+      document.getElementById('addShortcutBtn').addEventListener('click', () => openShortcutModal(null));
+      document.getElementById('editShortcutModeBtn').addEventListener('click', () => {
+        shortcutMode = shortcutMode === 'edit' ? 'normal' : 'edit';
+        renderShortcuts();
+      });
+      document.getElementById('deleteShortcutModeBtn').addEventListener('click', () => {
+        shortcutMode = shortcutMode === 'delete' ? 'normal' : 'delete';
+        renderShortcuts();
+      });
+      document.getElementById('restoreShortcutsBtn').addEventListener('click', () => {
+        state.shortcuts = clone(DEFAULT_SHORTCUTS);
+        shortcutMode = 'normal';
+        saveState();
+        renderShortcuts();
+        showToast('Accesos rápidos restaurados', 'success');
+      });
+
+      // ============================================================
+      // 9. RECIENTES (hasta 8)
+      // ============================================================
+      function renderRecents() {
+        const list = document.getElementById('recentsList');
+        const count = document.getElementById('recentsCount');
+        count.textContent = `${state.recents.length}/8`;
+
+        if (state.recents.length === 0) {
+          list.innerHTML = `<div class="rounded-2xl p-4 bg-black/20 border border-dashed border-white/15 text-center text-xs text-white/60">Aquí aparecerán tus últimas 8 búsquedas o URLs abiertas.</div>`;
+          return;
+        }
+
+        list.innerHTML = '';
+        state.recents.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'glass-chip hover:bg-white/15 rounded-2xl p-2.5 flex items-center gap-2.5 transition';
+          row.innerHTML = `
+            <button type="button" class="open-rec flex-1 min-w-0 flex items-center gap-2.5 text-left">
+              <span class="w-8 h-8 rounded-xl ${item.kind === 'url' ? 'bg-cyan-500/25 text-cyan-200 border border-cyan-300/30' : 'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-300/30'} flex items-center justify-center text-xs font-bold shrink-0">
+                ${item.kind === 'url' ? '↗' : '🔎'}
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(item.label)}</span>
+                <span class="block text-[10px] text-white/55 truncate">${escapeHtml(item.url)}</span>
+              </span>
+            </button>
+            <button type="button" class="del-rec w-8 h-8 rounded-xl bg-white/10 hover:bg-rose-500/40 text-white/75 hover:text-white flex items-center justify-center transition active:scale-90 shrink-0" title="Eliminar">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          `;
+          row.querySelector('.open-rec').addEventListener('click', () => {
+            openUrl(item.url, { kind: item.kind, display: item.label, engineName: item.engineName });
+            showToast('Abriendo elemento reciente', 'info');
+          });
+          row.querySelector('.del-rec').addEventListener('click', () => {
+            state.recents = state.recents.filter((r) => r.id !== item.id);
+            saveState();
+            renderRecents();
+            showToast('Eliminado de recientes', 'info');
+          });
+          list.appendChild(row);
+        });
+      }
+
+      document.getElementById('clearRecentsBtn').addEventListener('click', () => {
+        if (state.recents.length === 0) {
+          showToast('El historial ya está vacío', 'info');
+          return;
+        }
+        state.recents = [];
+        saveState();
+        renderRecents();
+        showToast('Historial de recientes limpiado', 'success');
+      });
+
+      // ============================================================
+      // 10. CONSOLA JS / GESTOR DE USERSCRIPTS TIPO VIOLENTMONKEY
+      // ============================================================
+      function matchPatternToRegex(pattern) {
+        const p = (pattern || '').trim();
+        if (!p || p === '*') return /^https?:\/\//i;
+        const escaped = p
+          .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+          .replace(/\*/g, '.*');
+        return new RegExp('^' + escaped + '$', 'i');
+      }
+
+      function urlMatchesScript(url, script) {
+        if (!url || !Array.isArray(script.matches) || script.matches.length === 0) return false;
+        return script.matches.some((pat) => {
+          try {
+            return matchPatternToRegex(pat).test(url);
+          } catch {
+            return false;
+          }
+        });
+      }
+
+      function buildBookmarklet(code) {
+        const wrapped = `(function(){try{${code}}catch(e){console.error('[Lanzador Web]',e);}})();`;
+        return 'javascript:' + encodeURIComponent(wrapped);
+      }
+
+      function buildUserJsFileContent(script) {
+        const matchesBlock = (script.matches && script.matches.length ? script.matches : ['*://*/*'])
+          .map((m) => `// @match        ${m.trim()}`)
+          .join('\n');
+        return `// ==UserScript==
+// @name         ${script.name}
+// @namespace    https://lanzador-web.pwa/
+// @version      1.0
+// @description  ${script.description || 'Creado con Lanzador Web'}
+${matchesBlock}
+// @grant        none
+// ==/UserScript==
+
+(function() {
+  'use strict';
+${script.code.split('\n').map((l) => '  ' + l).join('\n')}
+})();
+`;
+      }
+
+      function parseUserJsMetadata(content, fallbackName) {
+        const nameMatch = content.match(/@name\s+(.+)/i);
+        const descMatch = content.match(/@description\s+(.+)/i);
+        const matchLines = [...content.matchAll(/@match\s+(.+)/gi)].map((m) => m[1].trim());
+        const includeLines = [...content.matchAll(/@include\s+(.+)/gi)].map((m) => m[1].trim());
+        const matches = [...matchLines, ...includeLines];
+        const strippedCode = content.replace(/\/\/ ==UserScript==[\s\S]*?\/\/ ==\/UserScript==/i, '').trim();
+        return {
+          name: nameMatch ? nameMatch[1].trim() : fallbackName,
+          description: descMatch ? descMatch[1].trim() : 'Userscript importado',
+          matches: matches.length > 0 ? matches : ['*://*/*'],
+          code: strippedCode || content.trim()
+        };
+      }
+
+      function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function slugify(text) {
+        return (text || 'script')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') || 'script';
+      }
+
+      function logToSandbox(level, args) {
+        const output = document.getElementById('sandboxOutput');
+        const placeholder = output.querySelector('.italic');
+        if (placeholder) placeholder.remove();
+
+        const colors = {
+          log: 'text-cyan-100 border-cyan-500/30',
+          warn: 'text-amber-200 border-amber-400/40',
+          error: 'text-rose-200 border-rose-400/50',
+          result: 'text-emerald-200 border-emerald-400/40'
+        };
+        const badges = {
+          log: 'LOG',
+          warn: 'WARN',
+          error: 'ERR',
+          result: 'RET'
+        };
+        const formatted = args.map((a) => {
+          if (typeof a === 'object' && a !== null) {
+            try { return JSON.stringify(a, null, 2); } catch { return String(a); }
+          }
+          return String(a);
+        }).join(' ');
+
+        const line = document.createElement('div');
+        line.className = `pl-2 border-l-2 py-0.5 whitespace-pre-wrap break-words ${colors[level] || colors.log}`;
+        line.innerHTML = `<span class="opacity-60 text-[10px] mr-1.5">[${badges[level] || 'LOG'}]</span>${escapeHtml(formatted)}`;
+        output.appendChild(line);
+        output.scrollTop = output.scrollHeight;
+      }
+
+      function runCodeInSandbox(code, label = 'Consola') {
+        const fakeConsole = {
+          log: (...args) => logToSandbox('log', args),
+          info: (...args) => logToSandbox('log', args),
+          warn: (...args) => logToSandbox('warn', args),
+          error: (...args) => logToSandbox('error', args)
+        };
+        logToSandbox('log', [`▶ Ejecutando: ${label}`]);
+        try {
+          const fn = new Function('console', code);
+          const result = fn(fakeConsole);
+          if (result !== undefined) {
+            logToSandbox('result', [result]);
+          }
+          showToast(`${label} ejecutado`, 'success');
+        } catch (err) {
+          logToSandbox('error', [err.name + ': ' + err.message]);
+          showToast('Error al ejecutar el script', 'error');
+        }
+      }
+
+      const targetPageUrlInput = document.getElementById('targetPageUrlInput');
+      const matchedScriptsBadge = document.getElementById('matchedScriptsBadge');
+      const matchedScriptsPanel = document.getElementById('matchedScriptsPanel');
+
+      function renderMatchedScripts() {
+        const rawUrl = targetPageUrlInput.value.trim();
+        const normalized = normalizeUrlIfDirect(rawUrl) || '';
+        const matched = normalized ? state.scripts.filter((s) => urlMatchesScript(normalized, s)) : [];
+
+        matchedScriptsBadge.textContent = `${matched.length} ${matched.length === 1 ? 'coincidencia' : 'coincidencias'}`;
+        matchedScriptsBadge.className = matched.length > 0
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-emerald-100'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-white/75';
+
+        if (!normalized || matched.length === 0) {
+          matchedScriptsPanel.classList.add('hidden');
+          matchedScriptsPanel.innerHTML = '';
+          return;
+        }
+
+        matchedScriptsPanel.classList.remove('hidden');
+        matchedScriptsPanel.innerHTML = '';
+        matched.forEach((script) => {
+          const row = document.createElement('div');
+          row.className = 'rounded-xl p-2.5 bg-white/10 border border-white/15 flex items-center justify-between gap-2 flex-wrap';
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" class="toggle-match toggle-track" data-on="${script.enabled ? 'true' : 'false'}" aria-label="Activar o desactivar script"></button>
+              <span class="text-xs font-bold text-white truncate">${escapeHtml(script.name)}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="btn-bm text-[10px] font-bold px-2 py-1 rounded-lg bg-violet-500/30 hover:bg-violet-500/45 text-white transition">Bookmarklet</button>
+              <button type="button" class="btn-run text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-500/30 hover:bg-emerald-500/45 text-emerald-100 transition">Probar</button>
+            </div>
+          `;
+          row.querySelector('.toggle-match').innerHTML = '<span class="toggle-thumb"></span>';
+          row.querySelector('.toggle-match').addEventListener('click', () => {
+            script.enabled = !script.enabled;
+            saveState();
+            renderScripts();
+            renderMatchedScripts();
+            showToast(`"${script.name}" ${script.enabled ? 'activado' : 'desactivado'}`, 'info');
+          });
+          row.querySelector('.btn-bm').addEventListener('click', () => {
+            copyToClipboard(buildBookmarklet(script.code), 'Bookmarklet copiado');
+          });
+          row.querySelector('.btn-run').addEventListener('click', () => {
+            runCodeInSandbox(script.code, script.name);
+          });
+          matchedScriptsPanel.appendChild(row);
+        });
+      }
+
+      targetPageUrlInput.addEventListener('input', renderMatchedScripts);
+
+      document.getElementById('openTargetPageBtn').addEventListener('click', () => {
+        const normalized = normalizeUrlIfDirect(targetPageUrlInput.value);
+        if (!normalized) {
+          showToast('Ingresa una URL válida para abrir', 'warning');
+          targetPageUrlInput.focus();
+          return;
+        }
+        const activeMatched = state.scripts.filter((s) => s.enabled && urlMatchesScript(normalized, s));
+        openUrl(normalized, { kind: 'url', display: targetPageUrlInput.value.trim() });
+        if (activeMatched.length > 0) {
+          showToast(`Abriendo página (${activeMatched.length} script(s) activo(s) listo(s))`, 'success');
+        } else {
+          showToast('Abriendo página', 'info');
+        }
+      });
+
+      function renderScripts() {
+        const list = document.getElementById('scriptsList');
+        if (state.scripts.length === 0) {
+          list.innerHTML = `<div class="rounded-2xl p-5 bg-black/20 border border-dashed border-white/20 text-center text-xs text-white/65">No tienes userscripts instalados. Pulsa <strong>+ Nuevo script</strong> o importa un archivo <code>.user.js</code>.</div>`;
+          return;
+        }
+
+        list.innerHTML = '';
+        state.scripts.forEach((script) => {
+          const primaryUrl = (script.matches && script.matches[0])
+            ? script.matches[0].replace(/\*/g, '').replace(/^:\/\//, 'https://')
+            : 'https://example.com';
+          const launchUrl = /^https?:\/\//i.test(primaryUrl) && primaryUrl.length > 10 ? primaryUrl : 'https://www.google.com';
+
+          const card = document.createElement('article');
+          card.className = `rounded-2xl p-3.5 border transition space-y-2.5 ${
+            script.enabled
+              ? 'bg-gradient-to-br from-emerald-500/12 via-white/8 to-cyan-500/12 border-emerald-300/35'
+              : 'bg-black/25 border-white/12 opacity-90'
+          }`;
+
+          const matchChips = (script.matches || [])
+            .slice(0, 3)
+            .map((m) => `<span class="text-[10px] font-mono px-2 py-0.5 rounded-lg bg-black/35 border border-white/10 text-cyan-200 truncate max-w-full">${escapeHtml(m)}</span>`)
+            .join('');
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-bold text-white truncate">${escapeHtml(script.name)}</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${script.enabled ? 'bg-emerald-400/25 text-emerald-200 border border-emerald-300/40' : 'bg-white/10 text-white/60'}">
+                    ${script.enabled ? 'Activo' : 'Inactivo'}
+                  </span>
+                </div>
+                <p class="text-[11px] text-white/70 mt-0.5">${escapeHtml(script.description || 'Sin descripción')}</p>
+              </div>
+              <button type="button" class="toggle-script toggle-track" data-on="${script.enabled ? 'true' : 'false'}" aria-label="Activar o desactivar ${escapeHtml(script.name)}">
+                <span class="toggle-thumb"></span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">${matchChips}</div>
+
+            <!-- Botón de apertura y opciones para la página -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1">
+              <button type="button" class="act-open bg-cyan-400/25 hover:bg-cyan-400/40 border border-cyan-300/40 text-cyan-100 text-[11px] font-bold py-2 px-2 rounded-xl transition active:scale-95">
+                Abrir página ↗
+              </button>
+              <button type="button" class="act-run bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-300/40 text-emerald-100 text-[11px] font-bold py-2 px-2 rounded-xl transition active:scale-95">
+                Probar aquí ▶
+              </button>
+              <button type="button" class="act-bm bg-violet-500/25 hover:bg-violet-500/40 border border-violet-300/40 text-violet-100 text-[11px] font-bold py-2 px-2 rounded-xl transition active:scale-95">
+                Bookmarklet
+              </button>
+              <button type="button" class="act-copy bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold py-2 px-2 rounded-xl transition active:scale-95">
+                Copiar JS
+              </button>
+              <button type="button" class="act-export bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold py-2 px-2 rounded-xl transition active:scale-95">
+                Exportar .user.js
+              </button>
+              <button type="button" class="act-edit bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/30 text-amber-100 text-[11px] font-bold py-2 px-2 rounded-xl transition active:scale-95">
+                Editar
+              </button>
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-0.5 text-[11px]">
+              <button type="button" class="act-dup text-white/65 hover:text-white font-semibold transition">Duplicar</button>
+              <button type="button" class="act-del text-rose-300 hover:text-rose-200 font-semibold transition">Eliminar</button>
+            </div>
+          `;
+
+          card.querySelector('.toggle-script').addEventListener('click', () => {
+            script.enabled = !script.enabled;
+            saveState();
+            renderScripts();
+            renderMatchedScripts();
+            showToast(`"${script.name}" ${script.enabled ? 'activado' : 'desactivado'}`, 'info');
+          });
+
+          card.querySelector('.act-open').addEventListener('click', () => {
+            targetPageUrlInput.value = launchUrl;
+            renderMatchedScripts();
+            openUrl(launchUrl, { kind: 'url', display: script.name });
+            showToast(`Abriendo URL objetivo para "${script.name}"`, 'success');
+          });
+
+          card.querySelector('.act-run').addEventListener('click', () => {
+            runCodeInSandbox(script.code, script.name);
+            document.getElementById('sandboxOutput').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
+
+          card.querySelector('.act-bm').addEventListener('click', () => {
+            copyToClipboard(buildBookmarklet(script.code), 'Bookmarklet copiado al portapapeles');
+          });
+
+          card.querySelector('.act-copy').addEventListener('click', () => {
+            copyToClipboard(script.code, 'Código JS copiado');
+          });
+
+          card.querySelector('.act-export').addEventListener('click', () => {
+            downloadTextFile(`${slugify(script.name)}.user.js`, buildUserJsFileContent(script), 'text/javascript;charset=utf-8');
+            showToast('Archivo .user.js exportado', 'success');
+          });
+
+          card.querySelector('.act-edit').addEventListener('click', () => openScriptModal(script));
+
+          card.querySelector('.act-dup').addEventListener('click', () => {
+            state.scripts.unshift({
+              ...clone(script),
+              id: uid('scr'),
+              name: `${script.name} (copia)`
+            });
+            saveState();
+            renderScripts();
+            showToast('Userscript duplicado', 'success');
+          });
+
+          card.querySelector('.act-del').addEventListener('click', () => {
+            openConfirmModal(
+              'Eliminar userscript',
+              `¿Seguro que deseas eliminar "${script.name}"?`,
+              'Eliminar',
+              () => {
+                state.scripts = state.scripts.filter((s) => s.id !== script.id);
+                saveState();
+                renderScripts();
+                renderMatchedScripts();
+                showToast('Userscript eliminado', 'info');
+              }
+            );
+          });
+
+          list.appendChild(card);
+        });
+      }
+
+      function openScriptModal(existing = null) {
+        const isEdit = Boolean(existing);
+        const matchesText = existing?.matches ? existing.matches.join('\n') : 'https://es.wikipedia.org/wiki/*';
+        openModal(
+          isEdit ? 'Editar userscript' : 'Nuevo userscript',
+          `
+            <form id="scriptForm" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-white/80 mb-1">Nombre del script</label>
+                <input id="scrName" type="text" required value="${escapeHtml(existing?.name || '')}" placeholder="Ej. Modo oscuro rápido"
+                  class="w-full px-3 py-2.5 rounded-2xl bg-black/30 border border-white/20 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-white/80 mb-1">Descripción breve</label>
+                <input id="scrDesc" type="text" value="${escapeHtml(existing?.description || '')}" placeholder="¿Qué modifica o agrega?"
+                  class="w-full px-3 py-2.5 rounded-2xl bg-black/30 border border-white/20 text-sm text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-fuchsia-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-white/80 mb-1">URL(s) / patrones @match (uno por línea)</label>
+                <textarea id="scrMatches" rows="2" placeholder="https://example.com/*"
+                  class="w-full px-3 py-2 rounded-2xl bg-black/30 border border-white/20 text-xs font-mono text-cyan-100 placeholder-white/35 focus:outline-none focus:ring-2 focus:ring-cyan-400">${escapeHtml(matchesText)}</textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-white/80 mb-1">Código JavaScript</label>
+                <textarea id="scrCode" rows="6" spellcheck="false" required placeholder="console.log('Hola mundo');"
+                  class="w-full px-3 py-2.5 rounded-2xl bg-slate-950/75 border border-white/20 text-xs font-mono text-emerald-100 placeholder-white/35 focus:outline-none focus:ring-2 focus:ring-emerald-400">${escapeHtml(existing?.code || "console.log('Script ejecutado en:', location.href);")}</textarea>
+              </div>
+              <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-black/25 border border-white/10 cursor-pointer">
+                <span class="text-xs font-semibold text-white">Activar al guardar</span>
+                <input id="scrEnabled" type="checkbox" ${existing ? (existing.enabled ? 'checked' : '') : 'checked'} class="w-4 h-4 accent-cyan-400" />
+              </label>
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button type="button" id="scrCancel" class="glass-chip hover:bg-white/15 text-white text-sm font-bold py-2.5 rounded-2xl">Cancelar</button>
+                <button type="submit" class="btn-gradient text-white text-sm font-bold py-2.5 rounded-2xl">${isEdit ? 'Guardar cambios' : 'Instalar script'}</button>
+              </div>
+            </form>
+          `,
+          (body) => {
+            body.querySelector('#scrCancel').addEventListener('click', closeModal);
+            body.querySelector('#scriptForm').addEventListener('submit', (e) => {
+              e.preventDefault();
+              const name = body.querySelector('#scrName').value.trim();
+              const description = body.querySelector('#scrDesc').value.trim();
+              const matches = body.querySelector('#scrMatches').value
+                .split('\n')
+                .map((l) => l.trim())
+                .filter(Boolean);
+              const code = body.querySelector('#scrCode').value.trim();
+              const enabled = body.querySelector('#scrEnabled').checked;
+
+              if (!name || !code) {
+                showToast('Completa el nombre y el código JS', 'warning');
+                return;
+              }
+              const finalMatches = matches.length > 0 ? matches : ['*://*/*'];
+
+              if (isEdit) {
+                state.scripts = state.scripts.map((s) =>
+                  s.id === existing.id ? { ...s, name, description, matches: finalMatches, code, enabled } : s
+                );
+                showToast(`Script "${name}" actualizado`, 'success');
+              } else {
+                state.scripts.unshift({ id: uid('scr'), name, description, matches: finalMatches, code, enabled });
+                showToast(`Script "${name}" instalado`, 'success');
+              }
+              saveState();
+              renderScripts();
+              renderMatchedScripts();
+              closeModal();
+            });
+          }
+        );
+      }
+
+      document.getElementById('newScriptBtn').addEventListener('click', () => openScriptModal(null));
+
+      document.getElementById('importScriptInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const parsed = parseUserJsMetadata(String(reader.result || ''), file.name.replace(/\.user\.js$|\.js$/i, ''));
+          state.scripts.unshift({
+            id: uid('scr'),
+            name: parsed.name,
+            description: parsed.description,
+            matches: parsed.matches,
+            code: parsed.code,
+            enabled: true
+          });
+          saveState();
+          renderScripts();
+          renderMatchedScripts();
+          showToast(`"${parsed.name}" importado`, 'success');
+        };
+        reader.onerror = () => showToast('No se pudo leer el archivo', 'error');
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('runSandboxBtn').addEventListener('click', () => {
+        const code = document.getElementById('sandboxInput').value;
+        if (!code.trim()) {
+          showToast('Escribe código JS para ejecutar', 'warning');
+          return;
+        }
+        runCodeInSandbox(code, 'Consola rápida');
+      });
+
+      document.getElementById('clearConsoleBtn').addEventListener('click', () => {
+        document.getElementById('sandboxOutput').innerHTML = `<div class="text-white/45 italic">La salida de console.log y los resultados aparecerán aquí...</div>`;
+        showToast('Consola limpiada', 'info');
+      });
+
+      // ============================================================
+      // 11. PESTAÑA "OTROS" (PWA, Preferencias, Backup, Reset)
+      // ============================================================
+      const toggleNewTab = document.getElementById('toggleNewTab');
+      const toggleSaveRecents = document.getElementById('toggleSaveRecents');
+
+      function syncSettingsUI() {
+        toggleNewTab.setAttribute('data-on', state.settings.openNewTab ? 'true' : 'false');
+        toggleSaveRecents.setAttribute('data-on', state.settings.saveRecents ? 'true' : 'false');
+      }
+
+      toggleNewTab.addEventListener('click', () => {
+        state.settings.openNewTab = !state.settings.openNewTab;
+        saveState();
+        syncSettingsUI();
+        showToast(state.settings.openNewTab ? 'Enlaces en pestaña nueva' : 'Enlaces en la misma pestaña', 'info');
+      });
+
+      toggleSaveRecents.addEventListener('click', () => {
+        state.settings.saveRecents = !state.settings.saveRecents;
+        saveState();
+        syncSettingsUI();
+        showToast(state.settings.saveRecents ? 'Historial de recientes activado' : 'Historial de recientes pausado', 'info');
+      });
+
+      document.getElementById('exportBackupBtn').addEventListener('click', () => {
+        downloadTextFile('lanzador-web-backup.json', JSON.stringify(state, null, 2), 'application/json');
+        showToast('Copia de seguridad exportada', 'success');
+      });
+
+      document.getElementById('importBackupInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            if (!parsed || typeof parsed !== 'object') throw new Error('inválido');
+            state = {
+              engines: Array.isArray(parsed.engines) && parsed.engines.length > 0 ? parsed.engines : clone(DEFAULT_ENGINES),
+              activeEngineId: parsed.activeEngineId || (parsed.engines?.[0]?.id ?? DEFAULT_ENGINES[0].id),
+              shortcuts: Array.isArray(parsed.shortcuts) ? parsed.shortcuts : clone(DEFAULT_SHORTCUTS),
+              recents: Array.isArray(parsed.recents) ? parsed.recents.slice(0, 8) : [],
+              scripts: Array.isArray(parsed.scripts) ? parsed.scripts : clone(DEFAULT_SCRIPTS),
+              settings: {
+                openNewTab: typeof parsed.settings?.openNewTab === 'boolean' ? parsed.settings.openNewTab : true,
+                saveRecents: typeof parsed.settings?.saveRecents === 'boolean' ? parsed.settings.saveRecents : true
+              }
+            };
+            saveState();
+            renderAll();
+            showToast('Copia de seguridad importada', 'success');
+          } catch {
+            showToast('Archivo JSON inválido', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('resetAllBtn').addEventListener('click', () => {
+        openConfirmModal(
+          'Restablecer Lanzador Web',
+          'Se restaurarán los buscadores, accesos rápidos, scripts de ejemplo y preferencias iniciales. Tus datos personalizados se borrarán.',
+          'Restablecer',
+          () => {
+            state = getDefaultState();
+            engineMode = 'normal';
+            shortcutMode = 'normal';
+            saveState();
+            renderAll();
+            showToast('Aplicación restablecida', 'success');
+          }
+        );
+      });
+
+      // ============================================================
+      // 12. INSTALACIÓN PWA (beforeinstallprompt) & SERVICE WORKER
+      // ============================================================
+      const installBtn = document.getElementById('installBtn');
+      const installBtnSecondary = document.getElementById('installBtnSecondary');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        installBtn.classList.add('pulse-install');
+        installBtnSecondary.classList.add('pulse-install');
+        installBtn.title = 'Pulsa para instalar Lanzador Web';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        installBtn.classList.remove('pulse-install');
+        installBtnSecondary.classList.remove('pulse-install');
+        showToast('¡Lanzador Web instalada correctamente!', 'success');
+        updatePwaStatusUI();
+      });
+
+      async function handleInstallClick() {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice.outcome === 'accepted') {
+            showToast('Instalando Lanzador Web...', 'success');
+          } else {
+            showToast('Instalación cancelada', 'info');
+          }
+          deferredInstallPrompt = null;
+          installBtn.classList.remove('pulse-install');
+          installBtnSecondary.classList.remove('pulse-install');
+        } else {
+          const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+          if (isStandalone) {
+            showToast('La app ya está instalada en modo standalone', 'success');
+          } else {
+            showToast('En Android Chrome abre el menú ⋮ y pulsa "Instalar aplicación" o "Añadir a pantalla de inicio"', 'info');
+          }
+        }
+      }
+
+      installBtn.addEventListener('click', handleInstallClick);
+      installBtnSecondary.addEventListener('click', handleInstallClick);
+
+      let swStateLabel = 'No registrado';
+      function updatePwaStatusUI() {
+        const onlineEl = document.getElementById('pwaOnlineStatus');
+        const swEl = document.getElementById('pwaSwStatus');
+        const dispEl = document.getElementById('pwaDisplayStatus');
+        const storEl = document.getElementById('pwaStorageStatus');
+
+        if (navigator.onLine) {
+          onlineEl.className = 'font-bold text-emerald-300 mt-0.5 flex items-center gap-1.5';
+          onlineEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> En línea';
+        } else {
+          onlineEl.className = 'font-bold text-amber-300 mt-0.5 flex items-center gap-1.5';
+          onlineEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Sin conexión';
+        }
+        swEl.textContent = swStateLabel;
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        dispEl.textContent = isStandalone ? 'Standalone (Instalada)' : 'Navegador';
+        storEl.textContent = storageAvailable ? 'localStorage activo' : 'Memoria temporal';
+      }
+
+      window.addEventListener('online', () => { updatePwaStatusUI(); showToast('Conexión restaurada', 'success'); });
+      window.addEventListener('offline', () => { updatePwaStatusUI(); showToast('Modo sin conexión activo', 'warning'); });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .then(() => {
+              swStateLabel = 'Activo (caché lista)';
+              updatePwaStatusUI();
+            })
+            .catch(() => {
+              swStateLabel = 'Requiere HTTPS';
+              updatePwaStatusUI();
+            });
+        });
+      } else {
+        swStateLabel = 'No soportado';
+      }
+
+      // ============================================================
+      // 13. RENDER INICIAL
+      // ============================================================
+      function renderAll() {
+        renderEngines();
+        renderShortcuts();
+        renderRecents();
+        renderScripts();
+        renderMatchedScripts();
+        updateOmniboxUI();
+        syncSettingsUI();
+        updatePwaStatusUI();
+      }
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
